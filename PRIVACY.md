@@ -20,7 +20,8 @@ Done Guard does **not** store source code. It reads a pull request's changed fil
 ## Where data goes
 
 - **GitHub (`api.github.com`)** is the only external service Done Guard contacts. It sends your token to read pull requests, check runs and changed files in the configured repository.
-- Done Guard uses no analytics, no tracking and no AI or LLM services, and shares nothing with third parties.
+- Done Guard uses no analytics, no tracking and no AI or LLM services of its own, and shares nothing with third parties.
+- **AI agents you connect yourself (MCP):** if a site admin turns on Done Guard's agent tools and someone connects an agent, that agent receives the verdict, reasons, failed gates, pull request number and commit SHA for the work items it asks about, limited to what that person can already see in Jira. The tools are off until an admin turns them on.
 
 ## Who can see it
 

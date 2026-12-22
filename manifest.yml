@@ -36,6 +36,36 @@ modules:
       projectTypes:
         - company-managed
         - team-managed
+  # Tools for AI agents. They can read a verdict or start a check, never set one.
+  rovo:mcp:
+    - key: done-guard-mcp
+      name: Done Guard
+      tools:
+        - check-done
+        - run-check
+  action:
+    - key: check-done
+      name: Check whether a work item is done
+      function: check-done-fn
+      actionVerb: GET
+      description: Read Done Guard's current verdict for a Jira work item, with every failed check and the next step. Use it before claiming that work is finished.
+      inputs:
+        workItemKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item key, for example DG-12
+    - key: run-check
+      name: Run a Done Guard check
+      function: run-check-fn
+      actionVerb: TRIGGER
+      description: Start a fresh Done Guard check of a Jira work item's pull request, CI result and code changes, and return the verdict. Use it after changing the pull request.
+      inputs:
+        workItemKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item key, for example DG-12
   # Queue consumer: the evaluator runs here, outside the 25 s resolver limit.
   consumer:
     - key: evaluator
@@ -50,6 +80,10 @@ modules:
       handler: index.projectHandler
     - key: validate
       handler: index.validate
+    - key: check-done-fn
+      handler: index.checkDone
+    - key: run-check-fn
+      handler: index.runCheckTool
     - key: evaluate
       handler: index.evaluate
       timeoutSeconds: 300
@@ -74,6 +108,14 @@ permissions:
         # Evidence comes only from GitHub's API, fetched by Done Guard itself.
         - address: api.github.com
 app:
+  rovo:
+    tag: dguard
+    description: Checks if Jira work is really done, using its pull request, CI and code changes.
+    keywords:
+      - definition-of-done
+      - pull-request
+      - ci
+      - verification
   runtime:
     name: nodejs24.x
     memoryMB: 256

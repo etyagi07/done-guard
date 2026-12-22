@@ -12,8 +12,6 @@
  *     with a reason ("breathing space" for false alarms and no-code work).
  */
 import Resolver from '@forge/resolver';
-import { Queue } from '@forge/events';
-import { kvs } from '@forge/kvs';
 import { randomUUID } from 'node:crypto';
 import { readStoredVerdict, writeVerdict } from '../verdict-store';
 import { readGithubConfig, readGithubToken } from '../config-store';
@@ -23,16 +21,13 @@ import { isJiraAdmin, requireJiraAdmin } from '../admin-auth';
 import { readLink, writeLink, deleteLink, currentLinkedPr, LinkConflictError } from '../link-store';
 import { appendAudit } from '../audit';
 import { getPull, GitHubError } from '../github';
+import { startCheck } from '../start-check';
 import { readPolicy } from '../policy-store';
 import { POLICY_NOTES, acceptEligibility, policyBypass, runEligibility, validateReason } from '../policy';
 import { myPermissions, readIssueFactsAsUser } from '../jira';
 
 const resolver = new Resolver();
-const evaluateQueue = new Queue({ key: 'evaluate-queue' });
 
-/** At most this many checks per work item per hour (each costs several GitHub calls). */
-export const MAX_RUNS_PER_HOUR = 10;
-const HOUR_MS = 60 * 60 * 1000;
 
 /**
  * The issue ID and key always come from Forge's trusted context, never from the
@@ -101,81 +96,14 @@ const panelState = async (context, { notice } = {}) => {
 /** Returns the current verdict for the issue the panel is shown on. */
 resolver.define('getVerdict', async ({ context }) => panelState(context));
 
-/**
- * Records a run and says whether it's within the hourly cap. The cap stops the
- * panel from being used to hammer GitHub or to probe the gates repeatedly.
- */
-const takeRunSlot = async (issueId, nowMs) => {
-  const key = `runs:${issueId}`;
-  const recent = ((await kvs.get(key)) || []).filter((t) => nowMs - t < HOUR_MS);
-  if (recent.length >= MAX_RUNS_PER_HOUR) return false;
-  await kvs.set(key, [...recent, nowMs]);
-  return true;
-};
-
-/**
- * Starts a check: records EVALUATING under a fresh runId, then queues the evaluator.
- * If a check is already running, or the hourly cap is reached, nothing changes.
- * A new check replaces any earlier acceptance.
- */
+/** Starts a check (see start-check.js for the rules), then shows the new state. */
 resolver.define('runCheck', async ({ context }) => {
-  const issueId = issueIdFrom(context);
-  const issueKey = issueKeyFrom(context);
-  const [current, facts, perms] = await Promise.all([
-    readStoredVerdict(issueId),
-    readIssueFactsAsUser(issueId),
-    myPermissions({ issueId, permissions: ['TRANSITION_ISSUES'] }),
-  ]);
-  // Server-side check: the panel only hides the button.
-  const allowed = runEligibility({
+  const { notice } = await startCheck({
+    issueId: issueIdFrom(context),
+    issueKey: issueKeyFrom(context),
     viewerId: context.accountId,
-    assigneeId: facts.assigneeId,
-    canTransition: perms.TRANSITION_ISSUES,
-    hasAcceptance: Boolean(current?.acceptance),
   });
-  if (!allowed.ok) return panelState(context, { notice: allowed.message });
-  const now = Date.now();
-  if (current && !canStartCheck({ state: current.state, startedAt: current.startedAt }, now)) {
-    return panelState(context);
-  }
-  if (!(await takeRunSlot(issueId, now))) {
-    return panelState(context, {
-      notice: `This work item has been checked ${MAX_RUNS_PER_HOUR} times in the last hour. Try again later.`,
-    });
-  }
-
-  const runId = randomUUID();
-  const startedAt = new Date(now).toISOString();
-  await writeVerdict(
-    buildVerdict({
-      issueId,
-      state: STATES.EVALUATING,
-      reasons: ['Done Guard is collecting evidence for this work item.'],
-      runId,
-      startedAt,
-    })
-  );
-
-  try {
-    // One check per issue at a time; different issues run in parallel.
-    await evaluateQueue.push({
-      body: { issueId, issueKey, runId, startedAt },
-      concurrency: { key: `issue-${issueId}`, limit: 1 },
-    });
-  } catch (error) {
-    console.error(`Done Guard could not queue a check for issue ${issueId}`, error);
-    await writeVerdict(
-      buildVerdict({
-        issueId,
-        state: STATES.BLOCKED,
-        reasons: ['Done Guard could not start the check. Try again in a minute.'],
-        runId,
-        startedAt,
-        evaluatedAt: new Date().toISOString(),
-      })
-    );
-  }
-  return panelState(context);
+  return panelState(context, { notice });
 });
 
 /**

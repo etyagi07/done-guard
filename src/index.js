@@ -4,3 +4,4 @@ export { adminHandler } from './admin-resolvers';
 export { projectHandler } from './project-resolvers';
 export { validate } from './validator';
 export { run as evaluate } from './evaluator';
+export { checkDone, runCheckTool } from './agent-tools';

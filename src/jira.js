@@ -30,6 +30,18 @@ export const readIssueFactsAsUser = async (issueId) => {
 };
 
 /**
+ * Looks up a work item by key as the current person. Returns null when it
+ * doesn't exist or they can't see it (Jira answers 404 for both).
+ */
+export const findWorkItemAsUser = async (issueKey) => {
+  const response = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}?fields=project,issuetype,assignee`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Jira returned ${response.status} for ${issueKey}`);
+  const body = await response.json();
+  return { id: String(body.id), key: body.key, ...issueFacts(body) };
+};
+
+/**
  * Which of the given permissions the current person holds, for an issue or a
  * project. Returns a map such as { TRANSITION_ISSUES: true }.
  */

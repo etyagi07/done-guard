@@ -48,6 +48,27 @@ Built for Atlassian Codegeist 2026 (Apps for Software Teams).
 - **Accept with reason:** anyone who can move the work item, except its assignee, can accept it. The work item must have an assignee. Every acceptance is shown on the panel and written to the audit log.
 - **PR pins:** Jira admins can pin the exact PR a work item is judged on. One PR backs one work item.
 
+### For AI agents (MCP)
+
+Done Guard also exposes two tools over the Model Context Protocol, through Forge's `rovo:mcp` module (Preview), so a coding agent can ask "is this really done?" before it claims so:
+
+| Tool | What it does |
+|---|---|
+| `check-done` | Reads the current verdict for a work item: failed gates, reasons, evidence and the next step |
+| `run-check` | Starts a fresh check and returns the verdict |
+
+An agent can see why work isn't done, but it can't change the answer. Neither tool can set a verdict, accept a work item, pin a pull request or edit settings. Every call uses the signed-in person's own Jira permissions, and checks started this way follow the same rules and hourly limit as the panel.
+
+To connect an agent, a site admin first turns the tools on in Atlassian Administration (Apps → your site → Connected apps → Done Guard → Tools). Then, for example in Claude Code:
+
+```bash
+claude mcp add --transport http done-guard https://mcp.atlassian.com/forge/a4081ded-bced-4cf8-8f9e-0a515e9dcdbd
+```
+
+Run `/mcp` to sign in, then ask: "Use Done Guard to check DG-10. Is it done?"
+
+Status: these tools are deployed to our development environment. The version behind the install link doesn't include them yet.
+
 ## What Done Guard can't catch
 
 Done Guard is harder to game, not impossible to game. It does not detect:
