@@ -69,7 +69,7 @@ claude mcp add --transport http done-guard https://mcp.atlassian.com/forge/a4081
 
 Run `/mcp` to sign in, then ask: "Use Done Guard to check DG-10. Is it done?"
 
-Status: tested with Claude Code on our development site, which is the run shown in the demo video. The version behind the install link doesn't include these tools yet.
+Status: included in the version behind the install link (2.1.0). We tested the tools with Claude Code on our development site, which is the run shown in the demo video. `rovo:mcp` is a Forge Preview feature.
 
 ## What Done Guard can't catch
 

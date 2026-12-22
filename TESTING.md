@@ -48,6 +48,21 @@ The attack pull requests are deliberately left unmerged, so "not merged" also ap
 
 **Warn only / Off:** project settings → **Apps → Done Guard**.
 
+## 6. Optional: ask from an AI agent (MCP)
+
+1. In [Atlassian Administration](https://admin.atlassian.com), open **Apps → Sites → your site → Connected apps**, find Done Guard and click **View app details**.
+2. Under **Tools**, click **Enable tools** and confirm.
+3. Connect an MCP client. In Claude Code:
+
+   ```bash
+   claude mcp add --transport http done-guard https://mcp.atlassian.com/forge/a4081ded-bced-4cf8-8f9e-0a515e9dcdbd
+   ```
+
+4. Run `/mcp`, choose **done-guard** and sign in with your Atlassian account.
+5. Ask: "Use Done Guard to run a check on TEST-1. Is it done? If not, what has to change?" Use one of your demo work items.
+
+The agent gets the same verdict and reasons as the Jira panel. It can't change the verdict, accept a work item or edit settings.
+
 ## Troubleshooting
 
 - **A move to Done isn't blocked:** the workflow rule isn't attached (step 4), or the project is set to Warn only or Off.
