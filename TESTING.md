@@ -19,7 +19,7 @@ Open **[the install link](https://developer.atlassian.com/console/install/a4081d
 
 ## 3. Create the demo work items
 
-On the same page, under **Demo work items**, enter your project key and click **Create demo work items**. It takes about 20 seconds and creates 11 work items, each pinned to a real pull request.
+On the same page, under **Demo work items**, enter your project key and click **Create demo work items**. It takes about 20 seconds and creates 11 work items, each pinned to a real pull request. If it shows an error, click it again: it skips the ones already made. Don't delete the demo items, because their pull requests stay linked to them.
 
 ## 4. Attach the workflow rule (required for blocking)
 

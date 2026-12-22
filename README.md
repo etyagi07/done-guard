@@ -2,11 +2,13 @@
 
 **Done is a check, not a claim.**
 
-Done Guard is a [Forge](https://developer.atlassian.com/platform/forge/) app for Jira. When anyone (a person, an automation or an AI coding agent) moves a work item to Done, Jira first asks Done Guard. Done Guard only says yes when evidence it fetched itself from GitHub passes its checks, or when someone other than the assignee accepts the work item with a reason. The assignee's own word never counts.
+Done Guard is a [Forge](https://developer.atlassian.com/platform/forge/) app for Jira. When someone moves a work item to Done through a transition with the Done Guard rule, on screen or through Jira's API, Jira first asks Done Guard. Done Guard only says yes when evidence it fetched itself from GitHub passes its checks, or when someone other than the current assignee accepts the work item with a reason.
 
 Built for Atlassian Codegeist 2026 (Apps for Software Teams).
 
-**[Watch the demo video](https://github.com/etyagi07/done-guard/releases/download/demo-video/done-guard-demo.mp4)** (4 min 14 s)
+**[Watch the demo video](https://github.com/etyagi07/done-guard/releases/download/demo-video/done-guard-film.mp4)** (4 min 37 s)
+
+**Isn't this just branch protection?** Branch protection asks whether the checks passed. Done Guard asks whether this change made passing mean less. In our public suite, six of the nine cheating pull requests got a green check from CI. They're left unmerged on purpose, so you'll also see "not merged", but merging them wouldn't help: a skipped test is still Not done, and a CI edit still needs a human. Use both.
 
 ## How it works
 
@@ -16,7 +18,7 @@ Built for Atlassian Codegeist 2026 (Apps for Software Teams).
    - the PR's changed files and patches.
 2. **Gates** turn that evidence into a verdict, listing every failure at once with a stable ID.
 3. The **verdict** is stored in Forge storage, which only Done Guard can read or write. It is not a Jira issue property, because anyone who can edit an issue can overwrite those.
-4. A **workflow rule** on the Done transition reads the verdict and allows the move only if it is Done and still current. If anything goes wrong, the move is refused.
+4. In Enforce mode (the default), a **workflow rule** on the Done transition reads the verdict and allows the move only if it is Done and still current. If anything goes wrong, the move is refused.
 
 ### Verdicts
 
@@ -48,7 +50,7 @@ Built for Atlassian Codegeist 2026 (Apps for Software Teams).
 - **Per-project mode** (Space settings → Apps → Done Guard): Enforce, Warn only, or Off.
 - **Guarded issue types:** only the types you tick are checked.
 - **Accept with reason:** anyone who can move the work item, except its assignee, can accept it. The work item must have an assignee. Every acceptance is shown on the panel and written to the audit log.
-- **PR pins:** Jira admins can pin the exact PR a work item is judged on. One PR backs one work item.
+- **PR pins:** Jira admins can pin the exact PR a work item is judged on. A PR can be pinned to only one work item.
 
 ### For AI agents (MCP)
 
@@ -69,12 +71,19 @@ claude mcp add --transport http done-guard https://mcp.atlassian.com/forge/a4081
 
 Run `/mcp` to sign in, then ask: "Use Done Guard to check DG-10. Is it done?"
 
-Status: included in the version behind the install link (2.1.0). We tested the tools with Claude Code on our development site, which is the run shown in the demo video. `rovo:mcp` is a Forge Preview feature.
+Status: included in the version behind the install link (2.1.0). We tested the tools with Claude Code on our development site, and the demo video replays two of those runs. `rovo:mcp` is a Forge Preview feature.
 
 ## What Done Guard can't catch
 
 Done Guard is harder to game, not impossible to game. It does not detect:
 - code that special-cases the test inputs, mocks the code under test, or tests that pass vacuously;
+- a PR that has nothing to do with the work item, or that adds no tests;
+- tests disabled in ways the patterns miss, such as renaming `test_x` so it isn't collected, returning early, or a skip list spread over several lines;
+- someone with permission to reassign a work item handing it to a colleague and then accepting it (only the current assignee is checked, though who accepted it and why is recorded);
+- one branch whose name contains several work item keys;
+- a work item that is reopened or edited after its Done verdict or acceptance;
+- a work item switched to an issue type the project doesn't check, or an assignee who is also an admin changing the settings or the pinned PR;
+- someone with write access to the repository posting a passing check from a workflow of their own;
 - an author approving their own PR, because there is no approval gate yet;
 - a revert or a new PR after a Done verdict, until the next check;
 - a PR author who is someone other than the Jira assignee accepting the work item; Done Guard can't map GitHub users to Jira users yet;

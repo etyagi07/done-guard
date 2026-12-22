@@ -15,7 +15,7 @@ Done Guard is a Forge app. It runs on Atlassian's infrastructure, and everything
 | An audit log of admin and acceptance actions, with Jira account IDs | Accountability |
 | Recent check timestamps per work item | Rate limiting (10 checks per work item per hour) |
 
-Done Guard does **not** store source code. It reads a pull request's changed files from GitHub while a check runs, and keeps only the verdict.
+Done Guard does not store files or diffs. It reads a pull request's changed files from GitHub while a check runs, and keeps only the verdict. A verdict's reasons can quote the line of test code that triggered a check.
 
 ## Where data goes
 
