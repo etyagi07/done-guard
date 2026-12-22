@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-white.png">
+  <img src="assets/brand/logo-dark.png" alt="Done Guard: Done is a check, not a claim." width="560">
+</picture>
+
 # Done Guard for Jira
 
 **Done is a check, not a claim.**
