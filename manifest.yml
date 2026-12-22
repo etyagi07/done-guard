@@ -1,0 +1,81 @@
+modules:
+  # Issue panel: shows Done Guard's verdict on each work item and runs checks.
+  jira:issuePanel:
+    - key: done-guard-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Done Guard
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  # Admin page: GitHub repository pin and token. Resolvers re-check admin rights.
+  jira:adminPage:
+    - key: done-guard-settings
+      resource: admin
+      resolver:
+        function: admin-resolver
+      render: native
+      title: Done Guard settings
+  # Project settings page: mode (enforce / warn / off) and guarded issue types.
+  jira:projectSettingsPage:
+    - key: done-guard-project-settings
+      resource: project
+      resolver:
+        function: project-resolver
+      render: native
+      title: Done Guard
+  # Workflow validator: attach to every transition into Done.
+  # Allows the transition only when the stored verdict is DONE; fails closed otherwise.
+  jira:workflowValidator:
+    - key: done-guard-validator
+      name: Done Guard verdict check
+      description: Blocks the transition unless Done Guard's own stored verdict for
+        the work item is Done. Any error or missing verdict blocks it (fail
+        closed).
+      function: validate
+      projectTypes:
+        - company-managed
+        - team-managed
+  # Queue consumer: the evaluator runs here, outside the 25 s resolver limit.
+  consumer:
+    - key: evaluator
+      queue: evaluate-queue
+      function: evaluate
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: admin-resolver
+      handler: index.adminHandler
+    - key: project-resolver
+      handler: index.projectHandler
+    - key: validate
+      handler: index.validate
+    - key: evaluate
+      handler: index.evaluate
+      timeoutSeconds: 300
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+  - key: admin
+    path: src/admin/index.jsx
+  - key: project
+    path: src/project/index.jsx
+permissions:
+  scopes:
+    # Verdicts, settings and the GitHub token are stored in Forge KVS, which only this app can access.
+    - storage:app
+    # Workflow validator input, and the admin check (/rest/api/3/mypermissions).
+    - read:jira-work
+    # Settings page: create demo work items (as the admin who clicks the button).
+    - write:jira-work
+  external:
+    fetch:
+      backend:
+        # Evidence comes only from GitHub's API, fetched by Done Guard itself.
+        - address: api.github.com
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/a4081ded-bced-4cf8-8f9e-0a515e9dcdbd

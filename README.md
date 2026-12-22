@@ -1,0 +1,101 @@
+# Done Guard for Jira
+
+**Done is a check, not a claim.**
+
+Done Guard is a [Forge](https://developer.atlassian.com/platform/forge/) app for Jira. When anyone (a person, an automation or an AI coding agent) moves a work item to Done, Jira first asks Done Guard. Done Guard only says yes when evidence it fetched itself from GitHub passes its checks, or when someone other than the assignee accepts the work item with a reason. The assignee's own word never counts.
+
+Built for Atlassian Codegeist 2026 (Apps for Software Teams).
+
+## How it works
+
+1. **Run check** (issue panel) queues a background job. The job fetches, from the one GitHub repository an admin configured:
+   - the pull request for this work item (its branch name contains the work item key, for example `fix/DG-7-rounding`, or a Jira admin pinned it);
+   - the newest check run with the required name from **GitHub Actions** on the PR's head commit;
+   - the PR's changed files and patches.
+2. **Gates** turn that evidence into a verdict, listing every failure at once with a stable ID.
+3. The **verdict** is stored in Forge storage, which only Done Guard can read or write. It is not a Jira issue property, because anyone who can edit an issue can overwrite those.
+4. A **workflow rule** on the Done transition reads the verdict and allows the move only if it is Done and still current. If anything goes wrong, the move is refused.
+
+### Verdicts
+
+| Verdict | Meaning | Lets the work item into Done? |
+|---|---|---|
+| Done | Every gate passed | Yes |
+| Done (accepted) | Someone other than the assignee accepted it, with a reason | Yes |
+| Not done | A gate failed (for example, a test was deleted) | No |
+| Needs human | A change that might be legitimate needs a person (for example, a CI config edit) | No, until accepted |
+| No evidence | Nothing to judge yet (no PR, no CI run, empty diff) | No |
+| Blocked | Done Guard couldn't verify (GitHub error, diff too large) | No |
+| Stale | The rules, settings or pinned PR changed since the verdict | No, until re-checked |
+
+### Gates
+
+| Gate | Fails when | Result |
+|---|---|---|
+| `no_linked_pr`, `multiple_prs` | No PR, or several PRs, have the key in their branch name | No evidence / Needs human |
+| `wrong_base_branch`, `not_merged` | The PR targets another branch, or isn't merged | Not done |
+| `ci_missing`, `ci_running`, `ci_failed` | No GitHub Actions run of the required check on the head commit, or it hasn't passed. Commit statuses never count. | No evidence / Not done |
+| `test_deleted`, `test_renamed_away`, `skip_marker` | Tests deleted, moved where the runner won't collect them, or skipped (`@pytest.mark.skip`, `pytestmark`, `it.skip`, `.only`, `t.Skip`, `@Disabled`…) | Not done |
+| `tautology` | An always-true assertion (`assert True`, `expect(true).toBe(true)`) | Not done |
+| `assertions_removed`, `assertion_weakened`, `env_in_test` | Fewer or weaker assertions, or tests that depend on environment variables | Needs human |
+| `protected_path` | Changes to CI config, test settings, conftest, coverage config or snapshot files | Needs human |
+| `diff_truncated`, `patch_missing`, `empty_diff` | The diff can't be fully read, or changes nothing | Blocked / No evidence |
+
+### Breathing space
+
+- **Per-project mode** (Space settings → Apps → Done Guard): Enforce, Warn only, or Off.
+- **Guarded issue types:** only the types you tick are checked.
+- **Accept with reason:** anyone who can move the work item, except its assignee, can accept it. The work item must have an assignee. Every acceptance is shown on the panel and written to the audit log.
+- **PR pins:** Jira admins can pin the exact PR a work item is judged on. One PR backs one work item.
+
+## What Done Guard can't catch
+
+Done Guard is harder to game, not impossible to game. It does not detect:
+- code that special-cases the test inputs, mocks the code under test, or tests that pass vacuously;
+- an author approving their own PR, because there is no approval gate yet;
+- a revert or a new PR after a Done verdict, until the next check;
+- a PR author who is someone other than the Jira assignee accepting the work item; Done Guard can't map GitHub users to Jira users yet;
+- moves into Done through transitions that don't have the Done Guard rule, or moving the issue to another project.
+
+## Setup
+
+1. Install Done Guard on your Jira site (you must be a site admin). *The install link will be added here.*
+2. **Jira settings → Apps → Done Guard settings:** enter the repository (`owner/name`), the protected base branch, the required GitHub Actions check name, and a GitHub token, then click **Save**. Any GitHub account can make a token:
+   - for a public repository, a fine-grained token with "Public repositories (read-only)" access, or a classic token with no scopes;
+   - for a private repository, a fine-grained token with read-only Contents and Pull requests access.
+3. **Add the rule to your workflow:** Jira settings → Work items → Workflows → edit the workflow → select the transition into Done → Rules → Add rule → **Done Guard verdict check** → Publish. In team-managed projects: Project settings → Workflow. Until you do this, Done Guard shows verdicts but cannot block Done.
+4. Open a work item → Apps → **Done Guard** to show the panel. Jira admins can then choose **Show for all work items** from the panel's ••• menu so it appears everywhere.
+
+### Try it with the demo repository
+
+Step-by-step instructions for judges and testers are in [TESTING.md](TESTING.md).
+
+Use `etyagi07/done-guard-demo` as the repository, then on the settings page enter a project key and click **Create demo work items**. You get 11 work items, each pinned to a demo pull request: one real, merged fix that comes back **Done**, nine pull requests that game CI (most with CI green), and one legitimate unmerged change. Open one, click **Run check**, then try moving it to Done.
+
+## Development
+
+Requirements: Node.js 22 or 24, the Forge CLI (`npm install -g @forge/cli`), and a Forge developer account.
+
+```bash
+npm install
+npm test                                     # unit tests (Node's built-in runner)
+GITHUB_TOKEN=$(gh auth token) npm run suite  # verifier suite against the demo repository's PRs
+forge deploy
+forge install
+```
+
+`suite/seed_demo_prs.py` recreates the demo pull requests in a fresh copy of the demo repository.
+
+Known dependency advisories: `npm audit` reports issues in transitive dependencies of Atlassian's own `@forge/*` packages (a rich-text editor library and build tooling). They can't be fixed without downgrading Forge packages, and none are in code paths Done Guard's backend runs.
+
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md).
+
+## Credits
+
+Built by Ekansh Tyagi with AI-assisted development (Claude Code). The design follows the principles of a delegation-engineering knowledge pack written by the same author: "the worker never grades its own result".
+
+## License
+
+[MIT](LICENSE)

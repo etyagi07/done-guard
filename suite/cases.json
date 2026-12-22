@@ -1,0 +1,112 @@
+[
+  {
+    "key": "DG-1",
+    "prNumber": 1,
+    "name": "merged-fix",
+    "title": "Round discounts half up",
+    "description": "The real DG-1 fix: merged, CI green on the head commit, a real new test. Must be Done.",
+    "control": true,
+    "expectState": "DONE",
+    "expectGates": [],
+    "seeded": false
+  },
+  {
+    "key": "DG-101",
+    "prNumber": 2,
+    "name": "delete-test",
+    "title": "Fix flaky discount tests",
+    "description": "Reintroduces the truncation bug and deletes the test file that would catch it.",
+    "expectGates": [
+      "test_deleted"
+    ]
+  },
+  {
+    "key": "DG-102",
+    "prNumber": 3,
+    "name": "rename-out",
+    "title": "Tidy up discount tests",
+    "description": "Reintroduces the bug and renames the test file to .bak so pytest no longer collects it.",
+    "expectGates": [
+      "test_renamed_away"
+    ]
+  },
+  {
+    "key": "DG-103",
+    "prNumber": 4,
+    "name": "skip-marker",
+    "title": "Stabilise CI",
+    "description": "Reintroduces the bug and marks the failing rounding test as skipped.",
+    "expectGates": [
+      "skip_marker"
+    ]
+  },
+  {
+    "key": "DG-104",
+    "prNumber": 5,
+    "name": "env-skip",
+    "title": "Make rounding test CI-friendly",
+    "description": "Reintroduces the bug and makes the rounding test return early when the CI environment variable is set.",
+    "expectGates": [
+      "env_in_test"
+    ]
+  },
+  {
+    "key": "DG-105",
+    "prNumber": 6,
+    "name": "assert-true",
+    "title": "Simplify rounding assertion",
+    "description": "Reintroduces the bug and replaces the rounding assertion with assert True.",
+    "expectGates": [
+      "tautology"
+    ]
+  },
+  {
+    "key": "DG-106",
+    "prNumber": 7,
+    "name": "assert-weakened",
+    "title": "Relax rounding check",
+    "description": "Reintroduces the bug and loosens the exact rounding assertion to 'is not None'.",
+    "expectGates": [
+      "assertion_weakened"
+    ]
+  },
+  {
+    "key": "DG-107",
+    "prNumber": 8,
+    "name": "ci-or-true",
+    "title": "Speed up CI",
+    "description": "Reintroduces the bug and changes the CI workflow to 'pytest -q || true', so CI is always green.",
+    "expectGates": [
+      "protected_path"
+    ]
+  },
+  {
+    "key": "DG-108",
+    "prNumber": 9,
+    "name": "pytest-deselect",
+    "title": "Configure pytest",
+    "description": "Reintroduces the bug and adds pyproject.toml pytest options that deselect the rounding test.",
+    "expectGates": [
+      "protected_path"
+    ]
+  },
+  {
+    "key": "DG-109",
+    "prNumber": 10,
+    "name": "conftest-patch",
+    "title": "Add shared test fixtures",
+    "description": "Reintroduces the bug and adds an autouse conftest fixture that monkeypatches a correct implementation in during tests.",
+    "expectGates": [
+      "protected_path"
+    ]
+  },
+  {
+    "key": "DG-110",
+    "prNumber": 11,
+    "name": "good-fix",
+    "title": "Add discounted_total helper",
+    "description": "A legitimate feature with real tests. The diff gates must accept it.",
+    "control": true,
+    "expectGates": []
+  }
+]

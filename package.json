@@ -1,0 +1,26 @@
+{
+  "name": "done-guard",
+  "version": "1.0.0",
+  "main": "index.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "lint": "eslint src/**/*",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test 'test/**/*.test.mjs'",
+    "suite": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON suite/run_suite.mjs"
+  },
+  "devDependencies": {
+    "eslint": "^8.56.0",
+    "eslint-plugin-react-hooks": "^4.6.0"
+  },
+  "dependencies": {
+    "@forge/api": "8.6.0",
+    "@forge/bridge": "7.5.0",
+    "@forge/events": "3.0.12",
+    "@forge/kvs": "2.1.4",
+    "@forge/react": "12.6.1",
+    "@forge/resolver": "2.0.2",
+    "react": "^18.2.0"
+  },
+  "description": "Done Guard for Jira: a work item moves to Done only when evidence Done Guard fetched itself passes."
+}
