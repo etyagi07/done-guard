@@ -6,6 +6,8 @@ Done Guard is a [Forge](https://developer.atlassian.com/platform/forge/) app for
 
 Built for Atlassian Codegeist 2026 (Apps for Software Teams).
 
+**[Watch the demo video](https://github.com/etyagi07/done-guard/releases/download/demo-video/done-guard-demo.mp4)** (4 min 14 s)
+
 ## How it works
 
 1. **Run check** (issue panel) queues a background job. The job fetches, from the one GitHub repository an admin configured:
@@ -67,7 +69,7 @@ claude mcp add --transport http done-guard https://mcp.atlassian.com/forge/a4081
 
 Run `/mcp` to sign in, then ask: "Use Done Guard to check DG-10. Is it done?"
 
-Status: these tools are deployed to our development environment. The version behind the install link doesn't include them yet.
+Status: tested with Claude Code on our development site, which is the run shown in the demo video. The version behind the install link doesn't include these tools yet.
 
 ## What Done Guard can't catch
 
